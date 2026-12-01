@@ -1,0 +1,254 @@
+"""Train after removing the last N original RoBERTa Encoder layers.
+
+Usage: python train_topdrop.py --drop-count 4 --epochs 50
+--drop-count accepts 0..11 (default: 0), keeping at least one Encoder.
+All training defaults match train.py, including epochs=1, seed=42 and AEDA off.
+The source model, existing training scripts, and previous outputs are preserved.
+"""
+
+import argparse
+from datetime import datetime
+import json
+import math
+import os
+from pathlib import Path
+import time
+
+from train import (AedaEpochCallback, DEFAULT_DATA, EpochMetricsCallback, ROOT,
+                   compute_metrics, load_records, save_json, tokenize_records)
+from training_report import (TrainingTimingCallback, best_checkpoint_epoch,
+                             format_duration, synchronize_device, write_training_report)
+
+
+def retained_original_layers(drop_count):
+    """Original layer numbers kept after top-down deletion, always at least one."""
+    if isinstance(drop_count, bool) or not isinstance(drop_count, int) or not 0 <= drop_count <= 11:
+        raise ValueError("drop_count must be an integer in 0..11; at least one Encoder must remain")
+    return list(range(1, 13 - drop_count))
+
+
+def prune_top_layers(model, drop_count):
+    """Keep the first 12-k pretrained layers; preserve their weights and order."""
+    import torch
+
+    retained = retained_original_layers(drop_count)
+    if model.config.model_type != "roberta":
+        raise ValueError("This experiment requires a RoBERTa sequence classifier")
+    layers = model.roberta.encoder.layer
+    if len(layers) != 12 or model.config.num_hidden_layers != 12:
+        raise ValueError("Every experiment must start with the original 12-layer source model")
+    if getattr(model.config, "layer_pruning", None):
+        raise ValueError("Source model already has pruning metadata; start from the original checkpoint")
+    parameters_before = sum(parameter.numel() for parameter in model.parameters())
+    model.roberta.encoder.layer = torch.nn.ModuleList(list(layers[:len(retained)]))
+    model.config.num_hidden_layers = len(retained)
+    for index, layer in enumerate(model.roberta.encoder.layer):
+        layer.attention.self.layer_idx = index
+    metadata = {
+        "strategy": "top",
+        "drop_count": drop_count,
+        "original_num_hidden_layers": 12,
+        "num_hidden_layers": len(retained),
+        "removed_original_layers_1based": list(range(len(retained) + 1, 13)),
+        "retained_original_layers_1based": retained,
+        "parameters_before": parameters_before,
+        "parameters_after": sum(parameter.numel() for parameter in model.parameters()),
+    }
+    model.config.layer_pruning = metadata
+    return metadata
+
+
+def validate_output_paths(model_dir, output_dir, source_dir=None):
+    """Prevent input-model overwrite, output reuse, or overlapping save folders."""
+    destinations = [Path(model_dir).resolve(), Path(output_dir).resolve()]
+    if any(a == b or a in b.parents or b in a.parents
+           for a, b in [(destinations[0], destinations[1])]):
+        raise ValueError("--model-dir and --output-dir must be separate, non-overlapping folders")
+    for path in destinations:
+        if path.exists() and (not path.is_dir() or any(path.iterdir())):
+            raise ValueError(f"Output folder must be new or empty to preserve existing files: {path}")
+        if source_dir is not None:
+            source = Path(source_dir).resolve()
+            if path == source or path in source.parents or source in path.parents:
+                raise ValueError(f"Output must not overlap the source model folder: {source}")
+
+
+def build_parser(drop_count=None):
+    if drop_count is not None:
+        retained_original_layers(drop_count)
+    parser = argparse.ArgumentParser(description=(
+        "Remove 0..11 Encoder layers from the top, retaining at least one. "
+        "Defaults match train.py; each run starts from the original pretrained model."))
+    parser.add_argument("--drop-count", type=int, choices=range(12),
+                        default=0 if drop_count is None else drop_count,
+                        help="Number of last Encoder layers to remove (default: 0; keep all 12)")
+    parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
+    parser.add_argument("--model-name", default="klue/roberta-base",
+                        help="Original 12-layer pretrained model ID or fine-tuned local model folder")
+    parser.add_argument("--output-dir", type=Path,
+                        help="Checkpoint folder (default: outputs/topdrop_<count>_<timestamp>)")
+    parser.add_argument("--model-dir", type=Path,
+                        help="Final model folder (default: models/topdrop_<count>_<timestamp>)")
+    parser.add_argument("--epochs", type=float, default=1)
+    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--eval-batch-size", type=int, default=32)
+    parser.add_argument("--learning-rate", type=float, default=2e-5)
+    parser.add_argument("--max-length", type=int, default=128)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--aeda", action=argparse.BooleanOptionalAction, default=False)
+    parser.add_argument("--aeda-num-aug", type=int, default=1)
+    parser.add_argument("--aeda-punctuation-ratio", type=float, default=0.3)
+    parser.add_argument("--wandb-project", default="hate-speech-detection")
+    parser.add_argument("--wandb-run-name", help="Run name (default: topdrop_<count>_<timestamp>)")
+    parser.add_argument("--no-wandb", action="store_true")
+    return parser
+
+
+def main(drop_count=None):
+    parser = build_parser(drop_count)
+    args = parser.parse_args()
+    if drop_count is not None and args.drop_count != drop_count:
+        parser.error("This compatibility entry point fixes --drop-count to " + str(drop_count))
+    drop_count = args.drop_count
+    run_name = f"topdrop_{drop_count:02d}_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    if args.output_dir is None:
+        args.output_dir = ROOT / "outputs" / run_name
+    if args.model_dir is None:
+        args.model_dir = ROOT / "models" / run_name
+    if args.wandb_run_name is None:
+        args.wandb_run_name = run_name
+    args.drop_strategy = "top"
+    for name in ("epochs", "batch_size", "eval_batch_size", "learning_rate", "max_length"):
+        value = getattr(args, name)
+        if not math.isfinite(value) or value <= 0:
+            parser.error(f"{name.replace('_', '-')} must be positive and finite")
+    if args.aeda_num_aug < 1:
+        parser.error("--aeda-num-aug must be positive")
+    if not math.isfinite(args.aeda_punctuation_ratio) or not 0 < args.aeda_punctuation_ratio <= 1:
+        parser.error("--aeda-punctuation-ratio must be in (0, 1]")
+    local_source = Path(args.model_name)
+    source_dir = local_source if local_source.is_dir() else None
+    try:
+        validate_output_paths(args.model_dir, args.output_dir, source_dir)
+    except ValueError as error:
+        parser.error(str(error))
+    train = load_records(args.data_dir / "train.tsv")
+    validation = load_records(args.data_dir / "validation.tsv")
+    if {row["labels"] for row in train} != {0, 1}:
+        parser.error("Train must contain both False and True labels")
+    print(f"Source: {args.model_name} | Drop {drop_count} top Encoder layers | 12 -> {12 - drop_count} layers", flush=True)
+    print(f"Final model: {args.model_dir.resolve()}\nCheckpoints: {args.output_dir.resolve()}", flush=True)
+
+    import torch
+    from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
+                              DataCollatorWithPadding, Trainer, TrainingArguments, set_seed)
+
+    set_seed(args.seed)
+    tokenizer = AutoTokenizer.from_pretrained(args.model_name, local_files_only=source_dir is not None)
+    if args.max_length > tokenizer.model_max_length:
+        parser.error("--max-length exceeds the tokenizer context limit")
+    model = AutoModelForSequenceClassification.from_pretrained(
+        args.model_name, local_files_only=source_dir is not None,
+        num_labels=2, id2label={0: "False", 1: "True"}, label2id={"False": 0, "True": 1},
+    )
+    try:
+        pruning = prune_top_layers(model, drop_count)
+    except ValueError as error:
+        parser.error(str(error))
+    print(f"Retained original layers: {pruning['retained_original_layers_1based']}", flush=True)
+    print(f"Parameters: {pruning['parameters_before']:,} -> {pruning['parameters_after']:,}", flush=True)
+    print(f"Device: {'CUDA - ' + torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'}", flush=True)
+
+    if not args.no_wandb:
+        import wandb
+        os.environ["WANDB_PROJECT"] = args.wandb_project
+        if wandb.run is None:
+            wandb.init(project=args.wandb_project, name=args.wandb_run_name,
+                       config={**vars(args), "layer_pruning": pruning})
+        wandb.define_metric("epoch")
+        wandb.define_metric("train/*", step_metric="epoch")
+        wandb.define_metric("eval/*", step_metric="epoch")
+
+    original_dataset = tokenize_records(train, tokenizer, args.max_length)
+    train_dataset = original_dataset
+    if args.aeda:
+        from training_data import AedaEpochDataset
+        train_dataset = AedaEpochDataset(
+            train, original_dataset, tokenizer, args.max_length, seed=args.seed,
+            num_aug=args.aeda_num_aug, punctuation_ratio=args.aeda_punctuation_ratio,
+            excluded_texts=(row["text"] for row in validation),
+        )
+    eval_dataset = tokenize_records(validation, tokenizer, args.max_length)
+    training_args = TrainingArguments(
+        output_dir=str(args.output_dir), learning_rate=args.learning_rate,
+        per_device_train_batch_size=args.batch_size,
+        per_device_eval_batch_size=args.eval_batch_size,
+        num_train_epochs=args.epochs, weight_decay=0.01,
+        eval_strategy="epoch", save_strategy="epoch", logging_strategy="epoch",
+        save_total_limit=2, load_best_model_at_end=True,
+        metric_for_best_model="macro_f1", greater_is_better=True,
+        report_to="none", run_name=args.wandb_run_name, seed=args.seed,
+        dataloader_num_workers=0,
+    )
+    trainer = Trainer(
+        model=model, args=training_args, train_dataset=train_dataset,
+        eval_dataset=eval_dataset, processing_class=tokenizer,
+        data_collator=DataCollatorWithPadding(tokenizer=tokenizer), compute_metrics=compute_metrics,
+    )
+    if args.aeda:
+        trainer.add_callback(AedaEpochCallback(train_dataset))
+    epoch_metrics = EpochMetricsCallback(original_dataset)
+    epoch_metrics.set_trainer(trainer)
+    trainer.add_callback(epoch_metrics)
+    timing_callback = TrainingTimingCallback()
+    trainer.add_callback(timing_callback)
+    synchronize_device(training_args)
+    started = time.perf_counter()
+    train_result = trainer.train()
+    synchronize_device(training_args)
+    total_seconds = time.perf_counter() - started
+    timing = timing_callback.summary(total_seconds, train_result.metrics.get("train_runtime"))
+    selected_epoch = best_checkpoint_epoch(trainer.state)
+    print(f"Total training time: {format_duration(total_seconds)}")
+    metrics = trainer.evaluate()
+    if not args.no_wandb:
+        import wandb
+        wandb.finish()
+
+    args.model_dir.mkdir(parents=True, exist_ok=True)
+    trainer.save_model(str(args.model_dir))
+    tokenizer.save_pretrained(str(args.model_dir))
+    metadata = {
+        **{key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()},
+        "initialization": "local_saved_model" if source_dir is not None else "pretrained_model",
+        "layer_pruning": pruning, "num_hidden_layers": pruning["num_hidden_layers"],
+        "label_mapping": {"False": 0, "True": 1},
+        "aeda_mode": "per_epoch" if args.aeda else "off",
+        "train_rows": len(train_dataset), "original_train_rows": len(train),
+        "augmented_train_rows": len(train_dataset) - len(train),
+        "validation_rows": len(validation), "best_checkpoint": trainer.state.best_model_checkpoint,
+        "best_epoch": selected_epoch, "best_metric": trainer.state.best_metric,
+        "completed_epochs": trainer.state.epoch, "timing": timing,
+    }
+    save_json(args.model_dir / "validation_metrics.json", metrics)
+    save_json(args.model_dir / "training_metadata.json", metadata)
+    report_path = args.model_dir / "training_report.md"
+    write_training_report(report_path, metadata=metadata, validation_metrics=metrics, timing=timing)
+    with report_path.open("a", encoding="utf-8") as handle:
+        handle.write("\n## Encoder 층 제거 설정\n\n"
+                     f"- 시작 가중치: `{args.model_name}`\n"
+                     f"- 초기화 방식: `{metadata['initialization']}`\n"
+                     f"- 뒤쪽부터 제거한 원래 층 번호: {pruning['removed_original_layers_1based']}\n"
+                     f"- 저장 구조: {pruning['num_hidden_layers']}층 RoBERTa. 최소 1개 Encoder 유지\n"
+                     f"- 남긴 원래 층 번호: {pruning['retained_original_layers_1based']}\n"
+                     f"- 파라미터 수: {pruning['parameters_before']:,} → {pruning['parameters_after']:,}\n"
+                     "- 기존 train.py와 원본 가중치 파일은 변경하지 않음\n"
+                     "- 뒤쪽 층을 순차 제거한 깊이 비교 실험. 제거 개수마다 원래 가중치에서 새로 시작\n")
+    print(json.dumps(metrics, indent=2))
+    print(f"Saved best {pruning['num_hidden_layers']}-layer model: {args.model_dir.resolve()}")
+    print(f"Saved training report: {report_path.resolve()}")
+    print(f'Final test command: python test.py --model-dir "{args.model_dir}"')
+
+
+if __name__ == "__main__":
+    main()

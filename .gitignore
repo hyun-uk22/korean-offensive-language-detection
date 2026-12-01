@@ -1,0 +1,56 @@
+# Project documentation and externally downloaded dataset
+/docs/
+/korean-hate-speech/
+
+# Earlier fixed-layer removal experiment scripts
+/train_drop_layer2.py
+/train_drop_layer3_6.py
+/train_drop_layer6.py
+/train_drop_top_0.py
+
+# Model architecture visualization script and generated files
+/visualize_architecture.py
+/roberta_architecture
+/roberta_architecture.png
+
+# Python environments and generated caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Intermediate checkpoints, evaluation outputs, and W&B run logs
+/outputs/
+/wandb/
+
+# Model weights, optimizer states, and binary training arguments.
+# Keep JSON/Markdown experiment reports under runs/ and models/ tracked.
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Local secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+/.aws/
+/.codex/
+/.agents/
+
+# Editor/OS temporary files
+.ipynb_checkpoints/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

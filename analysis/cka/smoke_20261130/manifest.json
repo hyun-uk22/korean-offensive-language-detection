@@ -1,0 +1,39 @@
+{
+  "data_file": "D:\\project\\hate_detection\\korean-hate-speech\\preprocessed\\validation.tsv",
+  "data_sha256": "5754618a874b5f4c74e0ecf43967cafa1ef2ce9b369899d148041b013cedda1d",
+  "examples": 32,
+  "false_examples": 22,
+  "true_examples": 10,
+  "max_length": 128,
+  "batch_size": 32,
+  "device": "cuda",
+  "torch_version": "2.14.1+cu126",
+  "transformers_version": "5.23.0",
+  "matplotlib_version": "3.11.2",
+  "model_file_hashes": {
+    "base": {
+      "before": {
+        "config.json": "d0b97d95986f7edba2bc1ff4aaa5cd4e42eba672dd2d2b49d02c15d7bd62ddda",
+        "model.safetensors": "07b17909b9a22606a767291c4e1fe6599881cd625458156fbcd64b776be94bc3",
+        "tokenizer.json": "e1b7b7011aacf9609eeb90bf74f557dd3534367f5acef4594cecccaa1c7b6e60",
+        "tokenizer_config.json": "7c6aef8a32f96ddc41bc7abb6faeac689cb46c7f14003ddf0245c8398a4c0dd9",
+        "training_args.bin": "a198854f22938de87ef48b30c42ef2d05cb08df915ddedf2c8d2baa7b7432690",
+        "training_metadata.json": "97b296a994bcb93aada0cffcff0ffb26a32ac6fff8fc0e40428a2e0e58597f7c",
+        "training_report.md": "fe3b94b236aee37c3d2932d56335493efe2f17d49982d596c4b5ab07a0996a66",
+        "validation_metrics.json": "73af019f4f1b0b80b6d1ced20828eb214f679cd93ef3f8906c3ccff097e0e77e"
+      },
+      "after": {
+        "config.json": "d0b97d95986f7edba2bc1ff4aaa5cd4e42eba672dd2d2b49d02c15d7bd62ddda",
+        "model.safetensors": "07b17909b9a22606a767291c4e1fe6599881cd625458156fbcd64b776be94bc3",
+        "tokenizer.json": "e1b7b7011aacf9609eeb90bf74f557dd3534367f5acef4594cecccaa1c7b6e60",
+        "tokenizer_config.json": "7c6aef8a32f96ddc41bc7abb6faeac689cb46c7f14003ddf0245c8398a4c0dd9",
+        "training_args.bin": "a198854f22938de87ef48b30c42ef2d05cb08df915ddedf2c8d2baa7b7432690",
+        "training_metadata.json": "97b296a994bcb93aada0cffcff0ffb26a32ac6fff8fc0e40428a2e0e58597f7c",
+        "training_report.md": "fe3b94b236aee37c3d2932d56335493efe2f17d49982d596c4b5ab07a0996a66",
+        "validation_metrics.json": "73af019f4f1b0b80b6d1ced20828eb214f679cd93ef3f8906c3ccff097e0e77e"
+      },
+      "unchanged": true
+    }
+  },
+  "elapsed_seconds": 19.536178199981805
+}
