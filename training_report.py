@@ -111,6 +111,7 @@ def write_training_report(path, *, metadata, validation_metrics, timing):
     """Write validation results for the exact model saved beside this report."""
     best_epoch = metadata["best_epoch"]
     best_epoch_text = f"{best_epoch:g}" if best_epoch is not None else "확인 불가"
+    macro_average = metadata.get("metric_average") == "macro"
     lines = [
         "# 학습 결과 보고서", "",
         "## 저장된 최고 성능 모델", "",
@@ -123,16 +124,27 @@ def write_training_report(path, *, metadata, validation_metrics, timing):
         f"- 요청 epoch: {metadata['epochs']:g}; 실제 마지막 epoch: {metadata['completed_epochs']:g}",
         f"- 원본 학습 수: {metadata['original_train_rows']}; epoch당 학습 슬롯 수: {metadata['train_rows']}",
         f"- 검증 수: {metadata['validation_rows']}; AEDA: `{metadata['aeda_mode']}`; seed: {metadata['seed']}", "",
+        f"- 매 epoch 학습 데이터 전체 재평가: {'켜짐' if metadata.get('train_eval', True) else '꺼짐'}", "",
         "| 최고 모델의 검증 지표 | 값 |", "|---|---:|",
     ]
-    for label, key in (("Loss", "eval_loss"), ("Accuracy", "eval_accuracy"),
-                       ("Precision (True)", "eval_precision"), ("Recall (True)", "eval_recall"),
-                       ("F1 (True)", "eval_f1"), ("Macro F1", "eval_macro_f1")):
+    metric_rows = [("Loss", "eval_loss"), ("Accuracy", "eval_accuracy")]
+    if macro_average:
+        # Retain support for reports from the earlier three-class metric schema.
+        precision_key = "eval_macro_precision" if "eval_macro_precision" in validation_metrics else "eval_precision"
+        recall_key = "eval_macro_recall" if "eval_macro_recall" in validation_metrics else "eval_recall"
+        metric_rows += [("Precision (Macro)", precision_key), ("Recall (Macro)", recall_key),
+                        ("Macro F1", "eval_macro_f1"), ("Weighted F1", "eval_weighted_f1")]
+    else:
+        metric_rows += [("Precision (True)", "eval_precision"), ("Recall (True)", "eval_recall"),
+                        ("F1 (True)", "eval_f1"), ("Macro F1", "eval_macro_f1")]
+    for label, key in metric_rows:
         value = validation_metrics.get(key)
         lines.append(f"| {label} | {value:.6f} |" if value is not None
                      else f"| {label} | 확인 불가 |")
     lines += [
-        "", "Precision·Recall·F1은 True 클래스를 기준으로 합니다. Loss 외 지표는 0~1 범위입니다.",
+        "", ("Precision·Recall·F1은 모든 클래스의 단순 평균(Macro)입니다. Loss 외 지표는 0~1 범위입니다."
+              if macro_average else
+              "Precision·Recall·F1은 True 클래스를 기준으로 합니다. Loss 외 지표는 0~1 범위입니다."),
         "최고 checkpoint epoch와 마지막 실행 epoch는 다를 수 있습니다.", "",
         "## 마지막 epoch까지의 전체 시간", "",
         f"- 전체 훈련 실행 시간: **{format_duration(timing['train_call_wall_seconds'])}**",
@@ -154,9 +166,22 @@ def write_training_report(path, *, metadata, validation_metrics, timing):
     lines += [
         "", "훈련 구간은 epoch 시작부터 마지막 훈련 배치 완료까지이며 데이터 로딩·AEDA·순전파·역전파·"
         "가중치 갱신을 포함합니다. GPU 커널만의 실행 시간은 아닙니다.",
-        "현재 epoch 단위 평가·저장 설정에서 평가·저장 구간은 검증 평가, 원본 학습 데이터 평가, "
-        "관련 로그 처리와 체크포인트 저장을 포함합니다.",
+        ("현재 epoch 단위 평가·저장 설정에서 평가·저장 구간은 검증 평가, 원본 학습 데이터 평가, "
+         "관련 로그 처리와 체크포인트 저장을 포함합니다." if metadata.get("train_eval", True) else
+         "현재 epoch 단위 평가·저장 설정에서 평가·저장 구간은 검증 평가, 관련 로그 처리와 "
+         "체크포인트 저장을 포함합니다. 학습 데이터 전체 재평가는 수행하지 않았습니다."),
         "각 epoch의 `train_runtime` 평가 로그와 위의 훈련 구간 시간을 혼동하지 않아야 합니다.",
         "소수점 epoch가 표시되면 해당 epoch의 일부까지만 실행된 것입니다.", "",
     ]
+    stopping = metadata.get("early_stopping")
+    if stopping is not None:
+        lines += [
+            "## Early stopping", "",
+            f"- 활성화: {'켜짐' if stopping['enabled'] else '꺼짐'}; 기준: 검증 Macro F1",
+            f"- 최소 훈련 epoch: {stopping['min_epochs']}; 개선 없는 epoch 허용 수: {stopping['patience']}",
+            "- 이전 최고 점수보다 엄격히 높아야 개선으로 인정하며, 동일 점수는 개선으로 세지 않습니다.",
+            "- 최소 epoch 이전부터 최고 점수와 개선 없는 기간을 추적합니다.",
+            f"- 종료 이유: {'검증 Macro F1 개선 없음에 따른 조기 종료' if stopping['stopped_early'] else '최대 epoch 도달'}",
+            f"- 저장 가중치: 최고 검증 성능 epoch {best_epoch_text}; 실제 실행 종료 epoch {metadata['completed_epochs']:g}", "",
+        ]
     Path(path).write_text("\n".join(lines), encoding="utf-8")

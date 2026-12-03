@@ -1,11 +1,14 @@
 from pathlib import Path
+from functools import partial
 import tempfile
 import unittest
 
 import torch
 from transformers import AutoModelForSequenceClassification, RobertaConfig, RobertaForSequenceClassification
 
-from train_drop_layer6 import remove_original_layer6, validate_output_paths
+from train_topdrop import prune_layers, validate_output_paths
+
+remove_original_layer6 = partial(prune_layers, drop_layers=[6])
 
 
 def tiny_roberta(layers=12):

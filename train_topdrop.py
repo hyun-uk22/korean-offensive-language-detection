@@ -1,8 +1,9 @@
-"""Train after removing the last N original RoBERTa Encoder layers.
+"""Train after removing top layers or selected original RoBERTa Encoder layers.
 
 Usage: python train_topdrop.py --drop-count 4 --epochs 50
+Selected layers: python train_topdrop.py --drop-layers 3 6 --epochs 50
 --drop-count accepts 0..11 (default: 0), keeping at least one Encoder.
-All training defaults match train.py, including epochs=1, seed=42 and AEDA off.
+Training defaults match train.py: maximum 50 epochs, seed=42 and AEDA off.
 The source model, existing training scripts, and previous outputs are preserved.
 """
 
@@ -14,6 +15,8 @@ import os
 from pathlib import Path
 import time
 
+from early_stopping import (MinEpochEarlyStoppingCallback, add_early_stopping_arguments,
+                            validate_early_stopping_arguments)
 from train import (AedaEpochCallback, DEFAULT_DATA, EpochMetricsCallback, ROOT,
                    compute_metrics, load_records, save_json, tokenize_records)
 from training_report import (TrainingTimingCallback, best_checkpoint_epoch,
@@ -27,11 +30,40 @@ def retained_original_layers(drop_count):
     return list(range(1, 13 - drop_count))
 
 
-def prune_top_layers(model, drop_count):
-    """Keep the first 12-k pretrained layers; preserve their weights and order."""
+def normalize_drop_layers(drop_layers):
+    """Validate original 1-based layer numbers, preserving at least one layer."""
+    if not isinstance(drop_layers, (list, tuple)):
+        raise ValueError("drop_layers must be a list of original layer numbers in 1..12")
+    if any(isinstance(layer, bool) or not isinstance(layer, int) or not 1 <= layer <= 12
+           for layer in drop_layers):
+        raise ValueError("Every layer number must be an integer in 1..12 (original 1-based numbering)")
+    if len(set(drop_layers)) != len(drop_layers):
+        raise ValueError("Duplicate layer numbers are not allowed")
+    if len(drop_layers) == 12:
+        raise ValueError("At least one Encoder layer must remain")
+    return sorted(drop_layers)
+
+
+def resolve_layer_selection(drop_count=0, drop_layers=None):
+    if drop_layers is None:
+        retained = retained_original_layers(drop_count)
+        return {"strategy": "top", "drop_count": drop_count,
+                "removed_layers": list(range(len(retained) + 1, 13)), "run_tag": f"topdrop_{drop_count:02d}"}
+    if drop_count != 0:
+        raise ValueError("Use --drop-count or --drop-layers, not both")
+    if not drop_layers:
+        raise ValueError("--drop-layers requires at least one layer number")
+    removed = normalize_drop_layers(drop_layers)
+    return {"strategy": "specified", "drop_count": len(removed), "removed_layers": removed,
+            "run_tag": "drop_layers_" + "_".join(f"{number:02d}" for number in removed)}
+
+
+def prune_layers(model, drop_layers, *, strategy="specified"):
+    """Remove selected modules and retain the exact remaining pretrained weights."""
     import torch
 
-    retained = retained_original_layers(drop_count)
+    removed = normalize_drop_layers(drop_layers)
+    retained = [number for number in range(1, 13) if number not in removed]
     if model.config.model_type != "roberta":
         raise ValueError("This experiment requires a RoBERTa sequence classifier")
     layers = model.roberta.encoder.layer
@@ -40,22 +72,28 @@ def prune_top_layers(model, drop_count):
     if getattr(model.config, "layer_pruning", None):
         raise ValueError("Source model already has pruning metadata; start from the original checkpoint")
     parameters_before = sum(parameter.numel() for parameter in model.parameters())
-    model.roberta.encoder.layer = torch.nn.ModuleList(list(layers[:len(retained)]))
+    model.roberta.encoder.layer = torch.nn.ModuleList([layers[number - 1] for number in retained])
     model.config.num_hidden_layers = len(retained)
     for index, layer in enumerate(model.roberta.encoder.layer):
         layer.attention.self.layer_idx = index
     metadata = {
-        "strategy": "top",
-        "drop_count": drop_count,
+        "strategy": strategy,
+        "drop_count": len(removed),
         "original_num_hidden_layers": 12,
         "num_hidden_layers": len(retained),
-        "removed_original_layers_1based": list(range(len(retained) + 1, 13)),
+        "removed_original_layers_1based": removed,
         "retained_original_layers_1based": retained,
         "parameters_before": parameters_before,
         "parameters_after": sum(parameter.numel() for parameter in model.parameters()),
     }
     model.config.layer_pruning = metadata
     return metadata
+
+
+def prune_top_layers(model, drop_count):
+    """Backward-compatible top-down removal using the common pruning function."""
+    retained = retained_original_layers(drop_count)
+    return prune_layers(model, list(range(len(retained) + 1, 13)), strategy="top")
 
 
 def validate_output_paths(model_dir, output_dir, source_dir=None):
@@ -77,21 +115,26 @@ def build_parser(drop_count=None):
     if drop_count is not None:
         retained_original_layers(drop_count)
     parser = argparse.ArgumentParser(description=(
-        "Remove 0..11 Encoder layers from the top, retaining at least one. "
+        "Remove top Encoder layers or select original layer numbers, retaining at least one. "
         "Defaults match train.py; each run starts from the original pretrained model."))
-    parser.add_argument("--drop-count", type=int, choices=range(12),
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--drop-count", type=int, choices=range(12),
                         default=0 if drop_count is None else drop_count,
                         help="Number of last Encoder layers to remove (default: 0; keep all 12)")
+    selection.add_argument("--drop-layers", type=int, nargs="+", choices=range(1, 13), metavar="LAYER",
+                           help="Original 1-based layer numbers to remove, e.g. --drop-layers 6 or --drop-layers 3 6")
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--model-name", default="klue/roberta-base",
                         help="Original 12-layer pretrained model ID or fine-tuned local model folder")
     parser.add_argument("--output-dir", type=Path,
-                        help="Checkpoint folder (default: outputs/topdrop_<count>_<timestamp>)")
+                        help="Checkpoint folder (default: outputs/<selection>_<timestamp>)")
     parser.add_argument("--model-dir", type=Path,
-                        help="Final model folder (default: models/topdrop_<count>_<timestamp>)")
-    parser.add_argument("--epochs", type=float, default=1)
+                        help="Final model folder (default: models/<selection>_<timestamp>)")
+    parser.add_argument("--epochs", type=float, default=50, help="Maximum training epochs (default: 50)")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--eval-batch-size", type=int, default=32)
+    parser.add_argument("--train-eval", action=argparse.BooleanOptionalAction, default=False,
+                        help="Re-evaluate the full training set each epoch (default: off; --train-eval enables it)")
     parser.add_argument("--learning-rate", type=float, default=2e-5)
     parser.add_argument("--max-length", type=int, default=128)
     parser.add_argument("--seed", type=int, default=42)
@@ -99,25 +142,33 @@ def build_parser(drop_count=None):
     parser.add_argument("--aeda-num-aug", type=int, default=1)
     parser.add_argument("--aeda-punctuation-ratio", type=float, default=0.3)
     parser.add_argument("--wandb-project", default="hate-speech-detection")
-    parser.add_argument("--wandb-run-name", help="Run name (default: topdrop_<count>_<timestamp>)")
+    parser.add_argument("--wandb-run-name", help="Run name (default: <selection>_<timestamp>)")
     parser.add_argument("--no-wandb", action="store_true")
+    add_early_stopping_arguments(parser)
     return parser
 
 
-def main(drop_count=None):
+def main(drop_count=None, argv=None):
     parser = build_parser(drop_count)
-    args = parser.parse_args()
-    if drop_count is not None and args.drop_count != drop_count:
+    args = parser.parse_args(argv)
+    validate_early_stopping_arguments(parser, args)
+    if drop_count is not None and (args.drop_count != drop_count or args.drop_layers is not None):
         parser.error("This compatibility entry point fixes --drop-count to " + str(drop_count))
-    drop_count = args.drop_count
-    run_name = f"topdrop_{drop_count:02d}_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    try:
+        selection = resolve_layer_selection(args.drop_count, args.drop_layers)
+    except ValueError as error:
+        parser.error(str(error))
+    args.drop_count = selection["drop_count"]
+    if args.drop_layers is not None:
+        args.drop_layers = selection["removed_layers"]
+    run_name = selection["run_tag"] + "_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     if args.output_dir is None:
         args.output_dir = ROOT / "outputs" / run_name
     if args.model_dir is None:
         args.model_dir = ROOT / "models" / run_name
     if args.wandb_run_name is None:
         args.wandb_run_name = run_name
-    args.drop_strategy = "top"
+    args.drop_strategy = selection["strategy"]
     for name in ("epochs", "batch_size", "eval_batch_size", "learning_rate", "max_length"):
         value = getattr(args, name)
         if not math.isfinite(value) or value <= 0:
@@ -136,8 +187,10 @@ def main(drop_count=None):
     validation = load_records(args.data_dir / "validation.tsv")
     if {row["labels"] for row in train} != {0, 1}:
         parser.error("Train must contain both False and True labels")
-    print(f"Source: {args.model_name} | Drop {drop_count} top Encoder layers | 12 -> {12 - drop_count} layers", flush=True)
+    print(f"Source: {args.model_name} | Strategy: {args.drop_strategy} | "
+          f"Remove original layers {selection['removed_layers']} | 12 -> {12 - args.drop_count} layers", flush=True)
     print(f"Final model: {args.model_dir.resolve()}\nCheckpoints: {args.output_dir.resolve()}", flush=True)
+    print(f"Full training-set evaluation each epoch: {'on' if args.train_eval else 'off'}", flush=True)
 
     import torch
     from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
@@ -152,7 +205,7 @@ def main(drop_count=None):
         num_labels=2, id2label={0: "False", 1: "True"}, label2id={"False": 0, "True": 1},
     )
     try:
-        pruning = prune_top_layers(model, drop_count)
+        pruning = prune_layers(model, selection["removed_layers"], strategy=args.drop_strategy)
     except ValueError as error:
         parser.error(str(error))
     print(f"Retained original layers: {pruning['retained_original_layers_1based']}", flush=True)
@@ -197,11 +250,14 @@ def main(drop_count=None):
     )
     if args.aeda:
         trainer.add_callback(AedaEpochCallback(train_dataset))
-    epoch_metrics = EpochMetricsCallback(original_dataset)
+    epoch_metrics = EpochMetricsCallback(original_dataset, train_eval=args.train_eval)
     epoch_metrics.set_trainer(trainer)
     trainer.add_callback(epoch_metrics)
     timing_callback = TrainingTimingCallback()
     trainer.add_callback(timing_callback)
+    early_stopping = MinEpochEarlyStoppingCallback(
+        min_epochs=args.min_epochs, patience=args.early_stopping_patience, enabled=args.early_stopping)
+    trainer.add_callback(early_stopping)
     synchronize_device(training_args)
     started = time.perf_counter()
     train_result = trainer.train()
@@ -229,6 +285,7 @@ def main(drop_count=None):
         "validation_rows": len(validation), "best_checkpoint": trainer.state.best_model_checkpoint,
         "best_epoch": selected_epoch, "best_metric": trainer.state.best_metric,
         "completed_epochs": trainer.state.epoch, "timing": timing,
+        "early_stopping": early_stopping.summary(),
     }
     save_json(args.model_dir / "validation_metrics.json", metrics)
     save_json(args.model_dir / "training_metadata.json", metadata)
@@ -238,12 +295,13 @@ def main(drop_count=None):
         handle.write("\n## Encoder 층 제거 설정\n\n"
                      f"- 시작 가중치: `{args.model_name}`\n"
                      f"- 초기화 방식: `{metadata['initialization']}`\n"
-                     f"- 뒤쪽부터 제거한 원래 층 번호: {pruning['removed_original_layers_1based']}\n"
+                     f"- 제거 전략: {pruning['strategy']}\n"
+                     f"- 제거한 원래 층 번호: {pruning['removed_original_layers_1based']}\n"
                      f"- 저장 구조: {pruning['num_hidden_layers']}층 RoBERTa. 최소 1개 Encoder 유지\n"
                      f"- 남긴 원래 층 번호: {pruning['retained_original_layers_1based']}\n"
                      f"- 파라미터 수: {pruning['parameters_before']:,} → {pruning['parameters_after']:,}\n"
                      "- 기존 train.py와 원본 가중치 파일은 변경하지 않음\n"
-                     "- 뒤쪽 층을 순차 제거한 깊이 비교 실험. 제거 개수마다 원래 가중치에서 새로 시작\n")
+                     "- 각 조건은 지정한 원본 가중치에서 새로 시작하며, 남은 층의 가중치와 순서를 유지\n")
     print(json.dumps(metrics, indent=2))
     print(f"Saved best {pruning['num_hidden_layers']}-layer model: {args.model_dir.resolve()}")
     print(f"Saved training report: {report_path.resolve()}")

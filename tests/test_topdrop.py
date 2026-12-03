@@ -1,5 +1,7 @@
 from contextlib import redirect_stderr
+from contextlib import redirect_stdout
 import io
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -7,7 +9,8 @@ import unittest
 import torch
 from transformers import AutoModelForSequenceClassification, RobertaConfig, RobertaForSequenceClassification
 
-from train_topdrop import build_parser, prune_top_layers, retained_original_layers
+from train_topdrop import (build_parser, main, prune_layers, prune_top_layers,
+                          resolve_layer_selection, retained_original_layers)
 
 
 def tiny_roberta():
@@ -107,9 +110,10 @@ class TopDropTests(unittest.TestCase):
                 self.assertEqual(args.max_length, 128)
                 self.assertEqual(args.seed, 42)
                 self.assertFalse(args.aeda)
+                self.assertFalse(args.train_eval)
         defaults = build_parser().parse_args([])
         self.assertEqual(defaults.drop_count, 0)
-        self.assertEqual(defaults.epochs, 1)
+        self.assertEqual(defaults.epochs, 50)
         self.assertEqual(build_parser(drop_count=0).parse_args([]).drop_count, 0)
 
     def test_cli_rejects_invalid_counts_before_training(self):
@@ -118,6 +122,91 @@ class TopDropTests(unittest.TestCase):
                 with self.assertRaises(SystemExit) as raised:
                     build_parser().parse_args(["--drop-count", value])
                 self.assertEqual(raised.exception.code, 2)
+
+    def test_selected_layers_retain_original_modules_and_reload_identically(self):
+        inputs = dict(input_ids=torch.tensor([[0, 5, 6, 2]]), attention_mask=torch.ones(1, 4, dtype=torch.long))
+        with tempfile.TemporaryDirectory(prefix="selected-layer-reload-") as temporary:
+            for removed in ([2], [6], [7], [3, 6], [1, 5, 12], list(range(1, 12))):
+                with self.subTest(removed=removed):
+                    model = tiny_roberta().eval()
+                    originals = list(model.roberta.encoder.layer)
+                    classifier, embeddings = model.classifier, model.roberta.embeddings
+                    metadata = prune_layers(model, removed)
+                    kept = [number for number in range(1, 13) if number not in removed]
+                    self.assertEqual(metadata["strategy"], "specified")
+                    self.assertEqual(metadata["removed_original_layers_1based"], removed)
+                    self.assertEqual(metadata["retained_original_layers_1based"], kept)
+                    self.assertEqual(len(model.roberta.encoder.layer), len(kept))
+                    self.assertIs(model.classifier, classifier)
+                    self.assertIs(model.roberta.embeddings, embeddings)
+                    for new_index, original_number in enumerate(kept):
+                        self.assertIs(model.roberta.encoder.layer[new_index], originals[original_number - 1])
+                        self.assertEqual(model.roberta.encoder.layer[new_index].attention.self.layer_idx, new_index)
+                    with torch.inference_mode():
+                        before = model(**inputs).logits
+                    path = Path(temporary) / "_".join(map(str, removed))
+                    model.save_pretrained(path)
+                    restored = AutoModelForSequenceClassification.from_pretrained(path, local_files_only=True).eval()
+                    self.assertEqual(restored.config.layer_pruning, metadata)
+                    with torch.inference_mode():
+                        after = restored(**inputs).logits
+                    torch.testing.assert_close(before, after, rtol=0, atol=0)
+
+    def test_cli_selected_layers_validation_and_compatibility_entry_point(self):
+        args = build_parser().parse_args(["--drop-layers", "6", "3"])
+        selection = resolve_layer_selection(args.drop_count, args.drop_layers)
+        self.assertEqual(selection["removed_layers"], [3, 6])
+        self.assertEqual(selection["drop_count"], 2)
+        self.assertEqual(selection["run_tag"], "drop_layers_03_06")
+        for flags in (["--drop-count", "1", "--drop-layers", "6"], ["--drop-count", "0", "--drop-layers", "6"],
+                      ["--drop-layers"], ["--drop-layers", "0"], ["--drop-layers", "13"]):
+            with self.subTest(flags=flags), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                build_parser().parse_args(flags)
+        for invalid in ([6, 6], [True], [0], [13], [1.5], ["6"], list(range(1, 13))):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                prune_layers(tiny_roberta(), invalid)
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(drop_count=0, argv=["--drop-layers", "6"])
+
+    def test_binary_training_entry_point_saves_selected_layer_metadata(self):
+        from tokenizers import Tokenizer
+        from tokenizers.models import WordLevel
+        from tokenizers.pre_tokenizers import Whitespace
+        from tokenizers.processors import TemplateProcessing
+        from transformers import PreTrainedTokenizerFast
+
+        with tempfile.TemporaryDirectory(prefix="selected-layer-training-") as temporary:
+            root = Path(temporary)
+            source, data = root / "source", root / "data"
+            backend = Tokenizer(WordLevel({word: index for index, word in enumerate(
+                ["<s>", "<pad>", "</s>", "<unk>", "댓글", "일반", "혐오"])}, unk_token="<unk>"))
+            backend.pre_tokenizer = Whitespace()
+            backend.post_processor = TemplateProcessing(single="<s> $A </s>", special_tokens=[("<s>", 0), ("</s>", 2)])
+            tokenizer = PreTrainedTokenizerFast(tokenizer_object=backend, bos_token="<s>", eos_token="</s>",
+                                               pad_token="<pad>", unk_token="<unk>", model_max_length=32)
+            tokenizer.save_pretrained(source)
+            tiny_roberta().save_pretrained(source)
+            originals = {path.name: path.read_bytes() for path in source.iterdir() if path.is_file()}
+            data.mkdir()
+            for split in ("train", "validation"):
+                (data / f"{split}.tsv").write_text("comments\thate\n댓글 일반\tFalse\n댓글 혐오\tTrue\n", encoding="utf-8")
+            final = root / "final"
+            with redirect_stdout(io.StringIO()):
+                main(argv=["--drop-layers", "7", "--model-name", str(source), "--data-dir", str(data),
+                           "--model-dir", str(final), "--output-dir", str(root / "checkpoints"),
+                           "--epochs", "1", "--batch-size", "2", "--max-length", "16",
+                           "--no-early-stopping", "--no-wandb"])
+            metadata = json.loads((final / "training_metadata.json").read_text(encoding="utf-8"))
+            self.assertEqual(metadata["drop_layers"], [7])
+            self.assertEqual(metadata["drop_count"], 1)
+            self.assertEqual(metadata["drop_strategy"], "specified")
+            restored = AutoModelForSequenceClassification.from_pretrained(final, local_files_only=True)
+            self.assertEqual(len(restored.roberta.encoder.layer), 11)
+            self.assertEqual(restored.config.layer_pruning["removed_original_layers_1based"], [7])
+            report = (final / "training_report.md").read_text(encoding="utf-8")
+            self.assertIn("제거한 원래 층 번호: [7]", report)
+            for name, content in originals.items():
+                self.assertEqual((source / name).read_bytes(), content)
 
 
 if __name__ == "__main__":

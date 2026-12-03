@@ -1,0 +1,202 @@
+{
+  "original": {
+    "train": {
+      "rows": 7896,
+      "labels": {
+        "hate": 1911,
+        "none": 3486,
+        "offensive": 2499
+      },
+      "blank_comments": 0,
+      "unique_comments": 7896,
+      "extra_duplicate_comment_rows": 0,
+      "contain_gender_bias": {
+        "False": 6664,
+        "True": 1232
+      },
+      "matches_git_original_rows": true
+    },
+    "dev": {
+      "rows": 471,
+      "labels": {
+        "none": 160,
+        "offensive": 189,
+        "hate": 122
+      },
+      "blank_comments": 0,
+      "unique_comments": 471,
+      "extra_duplicate_comment_rows": 0,
+      "contain_gender_bias": {
+        "False": 404,
+        "True": 67
+      },
+      "matches_git_original_rows": true
+    }
+  },
+  "original_test_from_git": {
+    "rows": 974,
+    "fields": [
+      "comments"
+    ],
+    "read_only_git_blob": true
+  },
+  "original_train_dev_merged": {
+    "rows": 8367,
+    "labels": {
+      "hate": 2033,
+      "none": 3646,
+      "offensive": 2688
+    },
+    "blank_comments": 0,
+    "unique_comments": 8367,
+    "extra_duplicate_comment_rows": 0,
+    "contain_gender_bias": {
+      "False": 7068,
+      "True": 1299
+    }
+  },
+  "actual_original_total": 9341,
+  "readme_claimed_total": 9381,
+  "processed": {
+    "preprocessed": {
+      "merged": {
+        "rows": 8367,
+        "labels": {
+          "True": 2033,
+          "False": 6334
+        },
+        "blank_comments": 0,
+        "unique_comments": 8367,
+        "extra_duplicate_comment_rows": 0,
+        "contain_gender_bias": {
+          "False": 7068,
+          "True": 1299
+        }
+      },
+      "train": {
+        "rows": 6693,
+        "labels": {
+          "False": 5087,
+          "True": 1606
+        },
+        "blank_comments": 0,
+        "unique_comments": 6693,
+        "extra_duplicate_comment_rows": 0,
+        "contain_gender_bias": {
+          "False": 5659,
+          "True": 1034
+        }
+      },
+      "validation": {
+        "rows": 837,
+        "labels": {
+          "True": 214,
+          "False": 623
+        },
+        "blank_comments": 0,
+        "unique_comments": 837,
+        "extra_duplicate_comment_rows": 0,
+        "contain_gender_bias": {
+          "False": 696,
+          "True": 141
+        }
+      },
+      "test": {
+        "rows": 837,
+        "labels": {
+          "False": 624,
+          "True": 213
+        },
+        "blank_comments": 0,
+        "unique_comments": 837,
+        "extra_duplicate_comment_rows": 0,
+        "contain_gender_bias": {
+          "False": 713,
+          "True": 124
+        }
+      },
+      "audit": {
+        "merged_matches_source_order": true,
+        "all_split_rows_match_source_with_multiplicity": true,
+        "seed42_splits_exactly_reproduced": true,
+        "same_text_across_splits": {
+          "train_validation": 0,
+          "train_test": 0,
+          "validation_test": 0
+        }
+      }
+    },
+    "preprocessed_3class": {
+      "merged": {
+        "rows": 8367,
+        "labels": {
+          "hate": 2033,
+          "none": 3646,
+          "offensive": 2688
+        },
+        "blank_comments": 0,
+        "unique_comments": 8367,
+        "extra_duplicate_comment_rows": 0,
+        "contain_gender_bias": {
+          "False": 7068,
+          "True": 1299
+        }
+      },
+      "train": {
+        "rows": 6693,
+        "labels": {
+          "none": 2916,
+          "hate": 1606,
+          "offensive": 2171
+        },
+        "blank_comments": 0,
+        "unique_comments": 6693,
+        "extra_duplicate_comment_rows": 0,
+        "contain_gender_bias": {
+          "False": 5659,
+          "True": 1034
+        }
+      },
+      "validation": {
+        "rows": 837,
+        "labels": {
+          "hate": 214,
+          "none": 363,
+          "offensive": 260
+        },
+        "blank_comments": 0,
+        "unique_comments": 837,
+        "extra_duplicate_comment_rows": 0,
+        "contain_gender_bias": {
+          "False": 696,
+          "True": 141
+        }
+      },
+      "test": {
+        "rows": 837,
+        "labels": {
+          "offensive": 257,
+          "none": 367,
+          "hate": 213
+        },
+        "blank_comments": 0,
+        "unique_comments": 837,
+        "extra_duplicate_comment_rows": 0,
+        "contain_gender_bias": {
+          "False": 713,
+          "True": 124
+        }
+      },
+      "audit": {
+        "merged_matches_source_order": true,
+        "all_split_rows_match_source_with_multiplicity": true,
+        "seed42_splits_exactly_reproduced": true,
+        "same_text_across_splits": {
+          "train_validation": 0,
+          "train_test": 0,
+          "validation_test": 0
+        }
+      }
+    }
+  }
+}

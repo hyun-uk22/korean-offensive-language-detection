@@ -1,6 +1,7 @@
 # Project documentation and externally downloaded dataset
 /docs/
 /korean-hate-speech/
+/data/khaters/
 
 # Earlier fixed-layer removal experiment scripts
 /train_drop_layer2.py
@@ -24,6 +25,7 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+.matplotlib/
 
 # Intermediate checkpoints, evaluation outputs, and W&B run logs
 /outputs/

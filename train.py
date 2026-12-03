@@ -1,6 +1,6 @@
 """Fine-tune KLUE RoBERTa using train and validation only.
 
-Usage: python train.py --epochs 3 --batch-size 8
+Usage: python train.py --epochs 50 --batch-size 32
 Enable AEDA: python train.py --aeda
 Dependencies: torch transformers datasets accelerate scikit-learn
 """
@@ -13,6 +13,8 @@ import os
 from pathlib import Path
 import time
 
+from early_stopping import (MinEpochEarlyStoppingCallback, add_early_stopping_arguments,
+                            validate_early_stopping_arguments)
 from training_report import (TrainingTimingCallback, best_checkpoint_epoch,
                              format_duration, synchronize_device, write_training_report)
 
@@ -92,14 +94,27 @@ class AedaEpochCallback(TrainerCallback):
 class EpochMetricsCallback(TrainerCallback):
     """Log epoch-level train and validation metrics to W&B with 'epoch' as the X-axis."""
 
-    def __init__(self, train_dataset):
+    def __init__(self, train_dataset, *, train_eval=True):
         self.train_dataset = train_dataset
+        self.train_eval = train_eval
         self.trainer = None
         self._in_train_eval = False
         self._logged_epochs = set()
 
     def set_trainer(self, trainer):
         self.trainer = trainer
+
+    def _evaluate_train_dataset(self):
+        if not self.train_eval:
+            return {}
+        self._in_train_eval = True
+        try:
+            return self.trainer.evaluate(
+                eval_dataset=self.train_dataset,
+                metric_key_prefix="train",
+            )
+        finally:
+            self._in_train_eval = False
 
     def on_evaluate(self, args, state, control, metrics=None, **kwargs):
         # 1. Prevent recursion during train evaluation and validate state
@@ -115,15 +130,8 @@ class EpochMetricsCallback(TrainerCallback):
         if current_epoch in self._logged_epochs:
             return
 
-        # 4. Evaluate Train dataset with recursion guard
-        self._in_train_eval = True
-        try:
-            train_metrics = self.trainer.evaluate(
-                eval_dataset=self.train_dataset,
-                metric_key_prefix="train",
-            )
-        finally:
-            self._in_train_eval = False
+        # 4. Optionally evaluate the original Train dataset with recursion guard.
+        train_metrics = self._evaluate_train_dataset()
 
         self._logged_epochs.add(current_epoch)
 
@@ -145,9 +153,12 @@ class EpochMetricsCallback(TrainerCallback):
         }
         metrics_to_log = {k: v for k, v in metrics_to_log.items() if v is not None}
 
-        print(
-            f"\n[Epoch {current_epoch}] "
+        train_summary = (
             f"Train Loss: {metrics_to_log.get('train/loss', 0):.4f}, Macro F1: {metrics_to_log.get('train/macro_f1', 0):.4f} | "
+            if self.train_eval else "Train evaluation: off | "
+        )
+        print(
+            f"\n[Epoch {current_epoch}] {train_summary}"
             f"Val Loss: {metrics_to_log.get('eval/loss', 0):.4f}, Macro F1: {metrics_to_log.get('eval/macro_f1', 0):.4f}"
         )
 
@@ -156,15 +167,17 @@ class EpochMetricsCallback(TrainerCallback):
             wandb.log(metrics_to_log)
 
 
-def main():
+def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--model-name", default="klue/roberta-base")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "outputs" / "roberta-hate")
     parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL)
-    parser.add_argument("--epochs", type=float, default=1)
+    parser.add_argument("--epochs", type=float, default=50, help="Maximum training epochs (default: 50)")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--eval-batch-size", type=int, default=32)
+    parser.add_argument("--train-eval", action=argparse.BooleanOptionalAction, default=False,
+                        help="Re-evaluate the full training set each epoch (default: off; --train-eval enables it)")
     parser.add_argument("--learning-rate", type=float, default=2e-5)
     parser.add_argument("--max-length", type=int, default=128)
     parser.add_argument("--seed", type=int, default=42)
@@ -177,7 +190,14 @@ def main():
     parser.add_argument("--wandb-project", default="hate-speech-detection", help="W&B project name")
     parser.add_argument("--wandb-run-name", default=None, help="W&B run name")
     parser.add_argument("--no-wandb", action="store_true", help="Disable W&B logging")
-    args = parser.parse_args()
+    add_early_stopping_arguments(parser)
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    validate_early_stopping_arguments(parser, args)
     if min(args.epochs, args.batch_size, args.eval_batch_size,
            args.learning_rate, args.max_length) <= 0:
         parser.error("Epochs, batch sizes, learning rate and max length must be positive")
@@ -198,6 +218,7 @@ def main():
     print(f"AEDA: {'on' if args.aeda else 'off'} | Original train: {len(original_train)}, "
           f"Variant slots per epoch: {augmented_train_rows}, "
           f"Total per epoch: {train_rows_per_epoch}")
+    print(f"Full training-set evaluation each epoch: {'on' if args.train_eval else 'off'}", flush=True)
 
     import torch
     from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
@@ -273,11 +294,14 @@ def main():
     )
     if args.aeda:
         trainer.add_callback(AedaEpochCallback(train_dataset))
-    epoch_callback = EpochMetricsCallback(train_metrics_dataset)
+    epoch_callback = EpochMetricsCallback(train_metrics_dataset, train_eval=args.train_eval)
     epoch_callback.set_trainer(trainer)
     trainer.add_callback(epoch_callback)
     timing_callback = TrainingTimingCallback()
     trainer.add_callback(timing_callback)
+    early_stopping = MinEpochEarlyStoppingCallback(
+        min_epochs=args.min_epochs, patience=args.early_stopping_patience, enabled=args.early_stopping)
+    trainer.add_callback(early_stopping)
     synchronize_device(training_args)
     training_started = time.perf_counter()
     train_result = trainer.train()
@@ -308,6 +332,7 @@ def main():
         "best_epoch": selected_epoch,
         "best_metric": trainer.state.best_metric,
         "completed_epochs": trainer.state.epoch,
+        "early_stopping": early_stopping.summary(),
         "timing": timing,
     }
     save_json(args.model_dir / "training_metadata.json", metadata)
