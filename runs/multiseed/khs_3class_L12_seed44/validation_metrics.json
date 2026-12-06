@@ -1,0 +1,20 @@
+{
+  "eval_loss": 0.8368847966194153,
+  "eval_accuracy": 0.6726403823178017,
+  "eval_macro_precision": 0.6838127529703398,
+  "eval_macro_recall": 0.6567548235772535,
+  "eval_macro_f1": 0.6645433876366642,
+  "eval_weighted_f1": 0.6779759953217416,
+  "eval_precision_none": 0.792507204610951,
+  "eval_recall_none": 0.7575757575757576,
+  "eval_f1_none": 0.7746478873239436,
+  "eval_precision_offensive": 0.4984520123839009,
+  "eval_recall_offensive": 0.6192307692307693,
+  "eval_f1_offensive": 0.5523156089193825,
+  "eval_precision_hate": 0.7604790419161677,
+  "eval_recall_hate": 0.5934579439252337,
+  "eval_f1_hate": 0.6666666666666666,
+  "eval_runtime": 1.082,
+  "eval_samples_per_second": 773.58,
+  "eval_steps_per_second": 24.954
+}

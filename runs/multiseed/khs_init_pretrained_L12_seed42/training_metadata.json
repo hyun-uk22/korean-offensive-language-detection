@@ -1,0 +1,177 @@
+{
+  "drop_count": 0,
+  "drop_layers": null,
+  "data_dir": "D:\\project\\hate_detection\\korean-hate-speech\\preprocessed",
+  "model_name": "klue/roberta-base",
+  "init_mode": "pretrained",
+  "output_dir": "outputs\\multiseed\\khs_init_pretrained_L12_seed42",
+  "model_dir": "runs\\multiseed\\khs_init_pretrained_L12_seed42",
+  "epochs": 50.0,
+  "batch_size": 32,
+  "eval_batch_size": 32,
+  "train_eval": false,
+  "learning_rate": 2e-05,
+  "max_length": 128,
+  "seed": 42,
+  "aeda": false,
+  "aeda_num_aug": 1,
+  "aeda_punctuation_ratio": 0.3,
+  "wandb_project": "hate-speech-detection",
+  "wandb_run_name": "khs_init_pretrained_L12_seed42",
+  "no_wandb": false,
+  "early_stopping": {
+    "enabled": true,
+    "monitor": "eval_macro_f1",
+    "mode": "max",
+    "min_epochs": 10,
+    "patience": 5,
+    "improvement_rule": "strictly_greater; ties_do_not_reset_patience",
+    "best_metric": 0.8023069417340396,
+    "best_epoch": 8.0,
+    "epochs_without_improvement": 5.0,
+    "stopped_epoch": 13.0,
+    "stopped_early": true,
+    "stop_reason": "early_stopping"
+  },
+  "min_epochs": 10,
+  "early_stopping_patience": 5,
+  "drop_strategy": "top",
+  "initialization": "pretrained_model",
+  "weight_initialization": {
+    "mode": "pretrained",
+    "source": "klue/roberta-base",
+    "seed": 42,
+    "components": {
+      "embeddings": "source_checkpoint",
+      "encoder": "source_checkpoint",
+      "classifier": "source_checkpoint_or_random_if_missing"
+    },
+    "tokenizer": "source_checkpoint",
+    "all_parameters_trainable": true,
+    "initialization_order": "initialize_12_layers_then_prune",
+    "random_initialization": "RoBERTa defaults: normal matrices, zero biases, LayerNorm weight=1"
+  },
+  "layer_pruning": {
+    "strategy": "top",
+    "drop_count": 0,
+    "original_num_hidden_layers": 12,
+    "num_hidden_layers": 12,
+    "removed_original_layers_1based": [],
+    "retained_original_layers_1based": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "parameters_before": 110619650,
+    "parameters_after": 110619650
+  },
+  "num_hidden_layers": 12,
+  "label_mapping": {
+    "False": 0,
+    "True": 1
+  },
+  "aeda_mode": "off",
+  "train_rows": 6693,
+  "original_train_rows": 6693,
+  "augmented_train_rows": 0,
+  "validation_rows": 837,
+  "best_checkpoint": "outputs\\multiseed\\khs_init_pretrained_L12_seed42\\checkpoint-1680",
+  "best_epoch": 8.0,
+  "best_metric": 0.8023069417340396,
+  "completed_epochs": 13.0,
+  "timing": {
+    "train_call_wall_seconds": 372.3776262999745,
+    "trainer_runtime_seconds": 372.1014,
+    "training_seconds": 274.99375519994646,
+    "epoch_total_seconds": 372.08940939977765,
+    "epochs": [
+      {
+        "epoch": 1.0,
+        "training_seconds": 20.41148649994284,
+        "evaluation_and_save_seconds": 3.6716874000849202,
+        "total_seconds": 24.08317390002776
+      },
+      {
+        "epoch": 2.0,
+        "training_seconds": 20.672800799948163,
+        "evaluation_and_save_seconds": 9.616301300004125,
+        "total_seconds": 30.289102099952288
+      },
+      {
+        "epoch": 3.0,
+        "training_seconds": 20.90614249999635,
+        "evaluation_and_save_seconds": 5.072892399970442,
+        "total_seconds": 25.97903489996679
+      },
+      {
+        "epoch": 4.0,
+        "training_seconds": 21.1327680000104,
+        "evaluation_and_save_seconds": 6.721330599975772,
+        "total_seconds": 27.854098599986173
+      },
+      {
+        "epoch": 5.0,
+        "training_seconds": 21.01707559998613,
+        "evaluation_and_save_seconds": 10.17930570000317,
+        "total_seconds": 31.196381299989298
+      },
+      {
+        "epoch": 6.0,
+        "training_seconds": 21.10055370000191,
+        "evaluation_and_save_seconds": 8.421230499981903,
+        "total_seconds": 29.521784199983813
+      },
+      {
+        "epoch": 7.0,
+        "training_seconds": 21.03707420011051,
+        "evaluation_and_save_seconds": 8.428864099900238,
+        "total_seconds": 29.465938300010748
+      },
+      {
+        "epoch": 8.0,
+        "training_seconds": 21.242086099926382,
+        "evaluation_and_save_seconds": 3.738484000088647,
+        "total_seconds": 24.98057010001503
+      },
+      {
+        "epoch": 9.0,
+        "training_seconds": 21.305756199988537,
+        "evaluation_and_save_seconds": 17.51380680000875,
+        "total_seconds": 38.81956299999729
+      },
+      {
+        "epoch": 10.0,
+        "training_seconds": 21.235509200021625,
+        "evaluation_and_save_seconds": 6.097855699947104,
+        "total_seconds": 27.33336489996873
+      },
+      {
+        "epoch": 11.0,
+        "training_seconds": 21.543451000005007,
+        "evaluation_and_save_seconds": 6.551788899931125,
+        "total_seconds": 28.095239899936132
+      },
+      {
+        "epoch": 12.0,
+        "training_seconds": 21.535346299991943,
+        "evaluation_and_save_seconds": 5.958709899918176,
+        "total_seconds": 27.49405619991012
+      },
+      {
+        "epoch": 13.0,
+        "training_seconds": 21.85370510001667,
+        "evaluation_and_save_seconds": 5.1233969000168145,
+        "total_seconds": 26.977102000033483
+      }
+    ]
+  }
+}

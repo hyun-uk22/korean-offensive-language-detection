@@ -120,7 +120,7 @@ def classification_details(labels, predicted):
 
 
 def build_parser():
-    parser = build_topdrop_parser()
+    parser = build_topdrop_parser(initialization_options=False)
     parser.description = __doc__
     parser.set_defaults(data_dir=DEFAULT_DATA)
     for action in parser._actions:

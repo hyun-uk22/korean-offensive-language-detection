@@ -1,0 +1,58 @@
+{
+  "classification_report": {
+    "none": {
+      "precision": 0.7327823691460055,
+      "recall": 0.7327823691460055,
+      "f1-score": 0.7327823691460055,
+      "support": 363.0
+    },
+    "offensive": {
+      "precision": 0.48,
+      "recall": 0.5076923076923077,
+      "f1-score": 0.4934579439252336,
+      "support": 260.0
+    },
+    "hate": {
+      "precision": 0.6683417085427136,
+      "recall": 0.6214953271028038,
+      "f1-score": 0.6440677966101694,
+      "support": 214.0
+    },
+    "accuracy": 0.6344086021505376,
+    "macro avg": {
+      "precision": 0.627041359229573,
+      "recall": 0.6206566679803723,
+      "f1-score": 0.6234360365604695,
+      "support": 837.0
+    },
+    "weighted avg": {
+      "precision": 0.6377839015867871,
+      "recall": 0.6344086021505376,
+      "f1-score": 0.6357581528018363,
+      "support": 837.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      266,
+      76,
+      21
+    ],
+    [
+      83,
+      132,
+      45
+    ],
+    [
+      14,
+      67,
+      133
+    ]
+  ],
+  "confusion_matrix_order": [
+    "none",
+    "offensive",
+    "hate"
+  ],
+  "confusion_matrix_axes": "rows=true, columns=predicted"
+}
