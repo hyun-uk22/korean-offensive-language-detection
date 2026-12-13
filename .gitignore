@@ -28,7 +28,13 @@ htmlcov/
 .matplotlib/
 
 # Intermediate checkpoints, evaluation outputs, and W&B run logs
-/outputs/
+/outputs/*
+# ...except experiment scripts and reports; their raw outputs stay ignored
+!/outputs/experiments/
+/outputs/experiments/runs/
+/outputs/experiments/logs/
+/outputs/experiments/determinism/
+/outputs/experiments/smoke/
 /wandb/
 
 # Model weights, optimizer states, and binary training arguments.

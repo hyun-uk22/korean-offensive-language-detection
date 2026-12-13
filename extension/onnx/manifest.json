@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Hate Blur (in-browser)",
+  "version": "0.1.0",
+  "description": "혐오 문장을 흐리게 가립니다. 분류는 확장 안의 ONNX 모델이 합니다.",
+  "permissions": ["storage", "offscreen"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"], "css": ["content.css"], "run_at": "document_idle" }],
+  "action": { "default_popup": "popup.html", "default_title": "Hate Blur (in-browser)" },
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }
+}
