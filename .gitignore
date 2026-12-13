@@ -59,3 +59,9 @@ htmlcov/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Raw outputs of experiments/ scripts (the scripts themselves stay tracked)
+/experiments/runs/
+/experiments/logs/
+/experiments/determinism/
+/experiments/smoke/
