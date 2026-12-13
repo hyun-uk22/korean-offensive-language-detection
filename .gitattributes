@@ -1,0 +1,2 @@
+# Keep shell scripts LF so sh can run them after a Windows checkout (core.autocrlf=true)
+*.sh text eol=lf

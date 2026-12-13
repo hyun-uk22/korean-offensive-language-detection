@@ -3,7 +3,7 @@
 # Settings as recorded in each run's training_metadata.json: max 50 epochs, early stopping (min 10, patience 5) on validation
 # Macro F1, lr 2e-5, batch 32, seeds 42-44.
 # NOTE: data/khaters/threeclass has no generator in the repo; its metadata maps normal->none, offensive, L1/L2_hate->hate.
-. "$(dirname "$0")/../_common.sh"
+. "$(dirname "$0")/_common.sh"
 $PY -m preprocessing.data_preprocessing_3class
 $PY -m preprocessing.data_preprocessing_khaters
 for S in 42 43 44; do

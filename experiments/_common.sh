@@ -1,9 +1,9 @@
-# Sourced by every scripts/<who>/*.sh. Moves to the repo root and sets up a quiet, offline run.
+# Sourced by every experiments/*.sh. Moves to the repo root and sets up a quiet, offline run.
 #   train DIR SCRIPT ARGS...  run SCRIPT (train.py, train_topdrop.py, ...) unless DIR/validation_metrics.json exists;
 #                             best model -> DIR; checkpoints -> outputs/ckpt/..., deleted after a successful run.
 #   exp LAYERS LOSS           experiments/experiment.py for each seed in $SEEDS (it skips finished runs itself).
 #   sfx SEED                  "" for seed 42, "_seed<N>" otherwise (A's run-folder naming).
-cd "$(dirname "$0")/../.." || exit 1
+cd "$(dirname "$0")/.." || exit 1
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8 WANDB_MODE=disabled HF_HUB_OFFLINE=1
 PY=${PY:-.venv/Scripts/python}
 train() {

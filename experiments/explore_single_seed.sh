@@ -2,7 +2,7 @@
 # A, early single-seed exploration (middle report), seed 42, 50 epochs unless named.
 # These runs predate early stopping and used since-deleted train_drop_layer*.py scripts, so they are replayed with
 # --no-early-stopping and train_topdrop.py --drop-layers: same settings, not bit-identical code.
-. "$(dirname "$0")/../_common.sh"
+. "$(dirname "$0")/_common.sh"
 N="--no-early-stopping --seed 42"
 train runs/base train.py --epochs 50 $N
 train runs/base_augmentation train.py --epochs 50 --aeda $N
