@@ -12,12 +12,13 @@ AEDA 증강과 Transformer Encoder 층 제거에 따른 성능·학습 시간을
 
 | 파일 | 역할 |
 |---|---|
-| `data_preprocessing.py` | 라벨 변환 및 데이터 분할 |
+| `preprocessing/data_preprocessing.py` | KHS 이진 라벨 변환 및 데이터 분할 |
 | `train.py` | 기본 12층 모델 학습 |
 | `train_topdrop.py` | Encoder 층 제거 및 이진 분류 가중치 초기화 비교 학습 |
 | `test.py` | 테스트 평가와 문장별 예측 결과 저장 |
-| `data_preprocessing_3class.py` | 원본 세 라벨을 유지하며 기존과 동일한 seed·방식으로 별도 분할 |
-| `data_preprocessing_khaters.py` | K-HATERS 원본 4클래스·분할·주석을 유지하며 TSV로 변환 |
+| `preprocessing/data_preprocessing_3class.py` | 원본 세 라벨을 유지하며 기존과 동일한 seed·방식으로 별도 분할 |
+| `preprocessing/data_preprocessing_khaters.py` | K-HATERS 원본 4클래스·분할·주석을 유지하며 TSV로 변환 |
+| `preprocessing/prepare_khs_label_experiments.py` | KHS 다운샘플링, `offensive`·`hate` 병합 실험용 TSV 생성 |
 | `train_3class.py` | 3분류 학습, `--drop-count`·`--drop-layers`로 Encoder 제거 |
 | `train_4class.py` | K-HATERS 원본 4분류 학습, 동일한 인자로 Encoder 제거 |
 | `test_3class.py` | 3분류 평가·혼동행렬·클래스별 확률 및 이진 환산 지표 저장 |
@@ -29,7 +30,7 @@ AEDA 증강과 Transformer Encoder 층 제거에 따른 성능·학습 시간을
 python -m pip install torch transformers datasets accelerate scikit-learn wandb matplotlib
 
 git clone https://github.com/kocohub/korean-hate-speech.git korean-hate-speech
-python data_preprocessing.py
+python -m preprocessing.data_preprocessing
 
 # 기본 12층 모델 학습
 python train.py --epochs 50 --no-wandb
@@ -49,7 +50,7 @@ python train_topdrop.py --drop-layers 3 6 --epochs 50 --no-wandb
 python test.py --model-dir models/roberta-hate
 
 # 3분류: 최초 한 번 전처리 후 12층 / 1층 학습
-python data_preprocessing_3class.py
+python -m preprocessing.data_preprocessing_3class
 python train_3class.py --drop-count 0 --epochs 50 --no-wandb
 python train_3class.py --drop-count 11 --epochs 50 --no-wandb
 
@@ -98,7 +99,7 @@ python train_topdrop.py --init-mode encoder-only --drop-count 11 --epochs 50 --m
 K-HATERS 원본 `data/khaters/raw/{train,val,test}.jsonl`은 다음 명령으로 TSV로 변환합니다. `normal`·`offensive`·`L1_hate`·`L2_hate` 네 라벨을 그대로 유지하며, 빈 댓글을 포함한 모든 행과 공식 분할·순서를 보존합니다.
 
 ```powershell
-python data_preprocessing_khaters.py
+python -m preprocessing.data_preprocessing_khaters
 ```
 
 `data/khaters/fourclass/`에 `train.tsv`·`validation.tsv`·`test.tsv`·`split_metadata.json`을 저장합니다. `text`·`label` 열 이름만 `comments`·`hate`로 바꾸고, 대상·근거 주석은 각 TSV 셀에 JSON으로 보관합니다.
@@ -126,6 +127,7 @@ Early stopping 도입 전에 동일한 설정으로 50 epoch를 완주한 결과
 |---|---|
 | [runs/](runs/) | `base`, `batch_16`, `epochs_25` 등 조건별 기존 실험 기록 |
 | [models/](models/) | `roberta-hate`, `topdrop_*`, `drop_layers_*` 등 모델별 실험 기록 |
+| [KHS 추가 실험·분석](analysis/khs/README.md) | 깊이·라벨 실험 결과, CKA, 재실행 방법 |
 | [analysis/cka/](analysis/cka/) | 실행별 CKA 수치, 그림, 요약 보고서 |
 | [analysis/timing/](analysis/timing/) | 실행별 학습·추론 시간 비교 결과 |
 | [tests/](tests/) | 기능 검증 코드 |

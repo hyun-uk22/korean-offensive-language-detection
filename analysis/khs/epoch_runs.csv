@@ -1,0 +1,97 @@
+scope,condition,metadata
+기존 3~7번,3번,runs/multiseed/khs_3class_L1_seed42_es/training_metadata.json
+기존 3~7번,3번,runs/multiseed/khs_3class_L1_seed43/training_metadata.json
+기존 3~7번,3번,runs/multiseed/khs_3class_L1_seed44/training_metadata.json
+기존 3~7번,3번,runs/multiseed/khs_3class_L12_seed42_es/training_metadata.json
+기존 3~7번,3번,runs/multiseed/khs_3class_L12_seed43/training_metadata.json
+기존 3~7번,3번,runs/multiseed/khs_3class_L12_seed44/training_metadata.json
+기존 3~7번,4번 이진,runs/khaters_topdrop_11/training_metadata.json
+기존 3~7번,4번 이진,runs/khaters_topdrop_11_seed43/training_metadata.json
+기존 3~7번,4번 이진,runs/khaters_topdrop_11_seed44/training_metadata.json
+기존 3~7번,4번 이진,runs/khaters_base/training_metadata.json
+기존 3~7번,4번 이진,runs/khaters_base_seed43/training_metadata.json
+기존 3~7번,4번 이진,runs/khaters_base_seed44/training_metadata.json
+기존 3~7번,4번 3분류,runs/khaters_3class_topdrop_11/training_metadata.json
+기존 3~7번,4번 3분류,runs/khaters_3class_topdrop_11_seed43/training_metadata.json
+기존 3~7번,4번 3분류,runs/khaters_3class_topdrop_11_seed44/training_metadata.json
+기존 3~7번,4번 3분류,runs/khaters_3class/training_metadata.json
+기존 3~7번,4번 3분류,runs/khaters_3class_seed43/training_metadata.json
+기존 3~7번,4번 3분류,runs/khaters_3class_seed44/training_metadata.json
+기존 3~7번,4번 4분류,runs/khaters_4class_topdrop_11/training_metadata.json
+기존 3~7번,4번 4분류,runs/khaters_4class_topdrop_11_seed43/training_metadata.json
+기존 3~7번,4번 4분류,runs/khaters_4class_topdrop_11_seed44/training_metadata.json
+기존 3~7번,4번 4분류,runs/khaters_4class/training_metadata.json
+기존 3~7번,4번 4분류,runs/khaters_4class_seed43/training_metadata.json
+기존 3~7번,4번 4분류,runs/khaters_4class_seed44/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 모두 초기화 (`random`),runs/khs_random_1/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 모두 초기화 (`random`),runs/multiseed/khs_init_random_L1_seed43/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 모두 초기화 (`random`),runs/multiseed/khs_init_random_L1_seed44/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 모두 초기화 (`random`),runs/khs_random_12/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 모두 초기화 (`random`),runs/multiseed/khs_init_random_L12_seed43/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 모두 초기화 (`random`),runs/multiseed/khs_init_random_L12_seed44/training_metadata.json
+기존 3~7번,5번 임베딩만 사전학습 (`embeddings-only`),runs/khs_embeddings_only_1/training_metadata.json
+기존 3~7번,5번 임베딩만 사전학습 (`embeddings-only`),runs/multiseed/khs_init_embeddings-only_L1_seed43/training_metadata.json
+기존 3~7번,5번 임베딩만 사전학습 (`embeddings-only`),runs/multiseed/khs_init_embeddings-only_L1_seed44/training_metadata.json
+기존 3~7번,5번 임베딩만 사전학습 (`embeddings-only`),runs/khs_embeddings_only_12/training_metadata.json
+기존 3~7번,5번 임베딩만 사전학습 (`embeddings-only`),runs/multiseed/khs_init_embeddings-only_L12_seed43/training_metadata.json
+기존 3~7번,5번 임베딩만 사전학습 (`embeddings-only`),runs/multiseed/khs_init_embeddings-only_L12_seed44/training_metadata.json
+기존 3~7번,5번 인코더만 사전학습 (`encoder-only`),runs/khs_encoder_only_1/training_metadata.json
+기존 3~7번,5번 인코더만 사전학습 (`encoder-only`),runs/multiseed/khs_init_encoder-only_L1_seed43/training_metadata.json
+기존 3~7번,5번 인코더만 사전학습 (`encoder-only`),runs/multiseed/khs_init_encoder-only_L1_seed44/training_metadata.json
+기존 3~7번,5번 인코더만 사전학습 (`encoder-only`),runs/khs_encoder_only_12/training_metadata.json
+기존 3~7번,5번 인코더만 사전학습 (`encoder-only`),runs/multiseed/khs_init_encoder-only_L12_seed43/training_metadata.json
+기존 3~7번,5번 인코더만 사전학습 (`encoder-only`),runs/multiseed/khs_init_encoder-only_L12_seed44/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 사전학습 (`pretrained`),runs/multiseed/khs_init_pretrained_L1_seed42/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 사전학습 (`pretrained`),runs/multiseed/khs_init_pretrained_L1_seed43/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 사전학습 (`pretrained`),runs/multiseed/khs_init_pretrained_L1_seed44/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 사전학습 (`pretrained`),runs/multiseed/khs_init_pretrained_L12_seed42/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 사전학습 (`pretrained`),runs/multiseed/khs_init_pretrained_L12_seed43/training_metadata.json
+기존 3~7번,5번 임베딩·인코더 사전학습 (`pretrained`),runs/multiseed/khs_init_pretrained_L12_seed44/training_metadata.json
+기존 3~7번,6번,runs/khs_label_experiments/undersampled_L1_seed42/training_metadata.json
+기존 3~7번,6번,runs/khs_label_experiments/undersampled_L1_seed43/training_metadata.json
+기존 3~7번,6번,runs/khs_label_experiments/undersampled_L1_seed44/training_metadata.json
+기존 3~7번,6번,runs/khs_label_experiments/undersampled_L12_seed42/training_metadata.json
+기존 3~7번,6번,runs/khs_label_experiments/undersampled_L12_seed43/training_metadata.json
+기존 3~7번,6번,runs/khs_label_experiments/undersampled_L12_seed44/training_metadata.json
+기존 3~7번,7번,runs/khs_label_experiments/offensive_or_hate_L1_seed42/training_metadata.json
+기존 3~7번,7번,runs/khs_label_experiments/offensive_or_hate_L1_seed43/training_metadata.json
+기존 3~7번,7번,runs/khs_label_experiments/offensive_or_hate_L1_seed44/training_metadata.json
+기존 3~7번,7번,runs/khs_label_experiments/offensive_or_hate_L12_seed42/training_metadata.json
+기존 3~7번,7번,runs/khs_label_experiments/offensive_or_hate_L12_seed43/training_metadata.json
+기존 3~7번,7번,runs/khs_label_experiments/offensive_or_hate_L12_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L1_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L1_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L1_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L2_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L2_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L2_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L3_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L3_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L3_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L4_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L4_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L4_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L5_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L5_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L5_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L6_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L6_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L6_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L7_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L7_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L7_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L8_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L8_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L8_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L9_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L9_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L9_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L10_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L10_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L10_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L11_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L11_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/khs_depth_multiseed/khs_depth_L11_seed44/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/multiseed/khs_init_pretrained_L12_seed42/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/multiseed/khs_init_pretrained_L12_seed43/training_metadata.json
+1~12층 깊이 탐색,KHS 이진,runs/multiseed/khs_init_pretrained_L12_seed44/training_metadata.json

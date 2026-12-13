@@ -9,7 +9,7 @@ from datetime import datetime
 import json
 from pathlib import Path
 
-from data_preprocessing_3class import ID2LABEL, LABEL2ID
+from preprocessing.data_preprocessing_3class import ID2LABEL, LABEL2ID
 from train import ROOT, save_json, tokenize_records
 from train_3class import classification_details, compute_metrics, load_records
 

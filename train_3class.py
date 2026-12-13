@@ -1,6 +1,6 @@
 """Train none/offensive/hate classification with 12 down to 1 RoBERTa Encoders.
 
-Prepare once: python data_preprocessing_3class.py
+Prepare once: python -m preprocessing.data_preprocessing_3class
 Train 12 layers: python train_3class.py --drop-count 0 --epochs 50
 Train 1 layer: python train_3class.py --drop-count 11 --epochs 50
 Selected layers: python train_3class.py --drop-layers 3 6 --epochs 50
@@ -17,7 +17,7 @@ from pathlib import Path
 import time
 
 from early_stopping import (MinEpochEarlyStoppingCallback, validate_early_stopping_arguments)
-from data_preprocessing_3class import DEFAULT_DATA, ID2LABEL, LABEL2ID
+from preprocessing.data_preprocessing_3class import DEFAULT_DATA, ID2LABEL, LABEL2ID
 from train import AedaEpochCallback, EpochMetricsCallback, ROOT, save_json, tokenize_records
 from train_topdrop import (build_parser as build_topdrop_parser, prune_layers,
                            resolve_layer_selection, validate_output_paths)
@@ -35,7 +35,10 @@ def load_records(path):
         for line, row in enumerate(reader, start=2):
             label = row.get("hate")
             if label not in LABEL2ID:
-                raise ValueError(f"Expected none/offensive/hate at {path}:{line}; run data_preprocessing_3class.py")
+                raise ValueError(
+                    f"Expected none/offensive/hate at {path}:{line}. "
+                    "Run python -m preprocessing.data_preprocessing_3class."
+                )
             if not (row.get("comments") or "").strip():
                 raise ValueError(f"Empty comment at {path}:{line}")
             records.append({"text": row["comments"], "labels": LABEL2ID[label]})

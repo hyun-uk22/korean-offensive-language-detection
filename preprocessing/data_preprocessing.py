@@ -1,6 +1,6 @@
 """Merge labeled Korean HateSpeech data and randomly split it 8:1:1.
 
-Run: python data_preprocessing.py
+Run from the project root: python -m preprocessing.data_preprocessing
 Original labeled files are retained so repeated runs produce the same split.
 The original unlabeled test file is deleted only after outputs are written.
 """
@@ -64,7 +64,7 @@ def write_dataset(path, fields, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path,
-                        default=Path(__file__).resolve().parent / "korean-hate-speech")
+                        default=Path(__file__).resolve().parents[1] / "korean-hate-speech")
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

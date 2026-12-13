@@ -1,6 +1,6 @@
 """Preserve the original three labels and reproduce the binary experiment split.
 
-Usage: python data_preprocessing_3class.py
+Usage: python -m preprocessing.data_preprocessing_3class
 Never changes the original data or the existing binary preprocessed directory.
 """
 
@@ -12,10 +12,10 @@ import io
 import json
 from pathlib import Path
 
-from data_preprocessing import split_dataset
+from .data_preprocessing import split_dataset
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 LABEL2ID = {"none": 0, "offensive": 1, "hate": 2}
 ID2LABEL = {value: key for key, value in LABEL2ID.items()}
 DEFAULT_DATA = ROOT / "korean-hate-speech" / "preprocessed_3class"

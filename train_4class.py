@@ -1,6 +1,6 @@
 """Train K-HATERS normal/offensive/L1_hate/L2_hate with 12 to 1 Encoders.
 
-Prepare once: python data_preprocessing_khaters.py
+Prepare once: python -m preprocessing.data_preprocessing_khaters
 Train 12 layers: python train_4class.py --drop-count 0 --epochs 50
 Train 1 layer: python train_4class.py --drop-count 11 --epochs 50
 Selected layers: python train_4class.py --drop-layers 3 6 --epochs 50

@@ -1,6 +1,6 @@
 """Convert K-HATERS JSONL to TSV without changing the original four classes.
 
-Usage: python data_preprocessing_khaters.py
+Usage: python -m preprocessing.data_preprocessing_khaters
 Retains all rows, annotations and official splits, including empty comments.
 """
 
@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RAW = ROOT / "data" / "khaters" / "raw"
 DEFAULT_OUTPUT = ROOT / "data" / "khaters" / "fourclass"
 LABELS = ("normal", "offensive", "L1_hate", "L2_hate")

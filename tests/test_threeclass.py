@@ -13,8 +13,8 @@ import torch
 from transformers import (AutoModelForSequenceClassification, PreTrainedTokenizerFast,
                           RobertaConfig, RobertaModel)
 
-from data_preprocessing import read_dataset, split_dataset
-from data_preprocessing_3class import ID2LABEL, LABEL2ID, prepare_dataset
+from preprocessing.data_preprocessing import read_dataset, split_dataset
+from preprocessing.data_preprocessing_3class import ID2LABEL, LABEL2ID, prepare_dataset
 from train_3class import (ThreeClassEpochMetricsCallback, build_parser, compute_metrics,
                          load_records, main as train_main)
 from test_3class import main as evaluate_main

@@ -3,6 +3,9 @@
 /korean-hate-speech/
 /data/khaters/
 
+# Local presentation files and training artifacts
+/presentation/
+
 # Earlier fixed-layer removal experiment scripts
 /train_drop_layer2.py
 /train_drop_layer3_6.py

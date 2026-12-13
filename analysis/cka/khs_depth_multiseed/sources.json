@@ -1,0 +1,224 @@
+{
+  "validation": "korean-hate-speech/preprocessed/validation.tsv",
+  "examples": 837,
+  "representation": "first-token CLS after each encoder layer, excluding embeddings",
+  "metric": "debiased linear CKA, computed separately for each seed then averaged",
+  "depth_seed_sources": [
+    {
+      "depth": 1,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L1_seed42",
+      "validation_macro_f1": 0.7600654069767442
+    },
+    {
+      "depth": 2,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L2_seed42",
+      "validation_macro_f1": 0.7616936467908566
+    },
+    {
+      "depth": 3,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L3_seed42",
+      "validation_macro_f1": 0.7705014006017401
+    },
+    {
+      "depth": 4,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L4_seed42",
+      "validation_macro_f1": 0.7748493329441459
+    },
+    {
+      "depth": 5,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L5_seed42",
+      "validation_macro_f1": 0.7835790367397345
+    },
+    {
+      "depth": 6,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L6_seed42",
+      "validation_macro_f1": 0.7740508950631912
+    },
+    {
+      "depth": 7,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L7_seed42",
+      "validation_macro_f1": 0.7830327980598818
+    },
+    {
+      "depth": 8,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L8_seed42",
+      "validation_macro_f1": 0.7897266440871908
+    },
+    {
+      "depth": 9,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L9_seed42",
+      "validation_macro_f1": 0.7841231487640328
+    },
+    {
+      "depth": 10,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L10_seed42",
+      "validation_macro_f1": 0.7906934872415552
+    },
+    {
+      "depth": 11,
+      "seed": 42,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L11_seed42",
+      "validation_macro_f1": 0.7928248437292194
+    },
+    {
+      "depth": 12,
+      "seed": 42,
+      "path": "runs/multiseed/khs_init_pretrained_L12_seed42",
+      "validation_macro_f1": 0.8023069417340396
+    },
+    {
+      "depth": 1,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L1_seed43",
+      "validation_macro_f1": 0.7501711292941513
+    },
+    {
+      "depth": 2,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L2_seed43",
+      "validation_macro_f1": 0.77637998327293
+    },
+    {
+      "depth": 3,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L3_seed43",
+      "validation_macro_f1": 0.7739907892170834
+    },
+    {
+      "depth": 4,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L4_seed43",
+      "validation_macro_f1": 0.7701054713249835
+    },
+    {
+      "depth": 5,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L5_seed43",
+      "validation_macro_f1": 0.7877576293675365
+    },
+    {
+      "depth": 6,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L6_seed43",
+      "validation_macro_f1": 0.7884025377538411
+    },
+    {
+      "depth": 7,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L7_seed43",
+      "validation_macro_f1": 0.7829251292691228
+    },
+    {
+      "depth": 8,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L8_seed43",
+      "validation_macro_f1": 0.7826665859710706
+    },
+    {
+      "depth": 9,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L9_seed43",
+      "validation_macro_f1": 0.7894614558951445
+    },
+    {
+      "depth": 10,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L10_seed43",
+      "validation_macro_f1": 0.7842441307106599
+    },
+    {
+      "depth": 11,
+      "seed": 43,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L11_seed43",
+      "validation_macro_f1": 0.7835701563673299
+    },
+    {
+      "depth": 12,
+      "seed": 43,
+      "path": "runs/multiseed/khs_init_pretrained_L12_seed43",
+      "validation_macro_f1": 0.7978110599078341
+    },
+    {
+      "depth": 1,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L1_seed44",
+      "validation_macro_f1": 0.7437755102040816
+    },
+    {
+      "depth": 2,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L2_seed44",
+      "validation_macro_f1": 0.7620646707664493
+    },
+    {
+      "depth": 3,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L3_seed44",
+      "validation_macro_f1": 0.777327578782166
+    },
+    {
+      "depth": 4,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L4_seed44",
+      "validation_macro_f1": 0.7741428818672269
+    },
+    {
+      "depth": 5,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L5_seed44",
+      "validation_macro_f1": 0.787842190016103
+    },
+    {
+      "depth": 6,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L6_seed44",
+      "validation_macro_f1": 0.774384343445117
+    },
+    {
+      "depth": 7,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L7_seed44",
+      "validation_macro_f1": 0.7887719541585034
+    },
+    {
+      "depth": 8,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L8_seed44",
+      "validation_macro_f1": 0.776141539558783
+    },
+    {
+      "depth": 9,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L9_seed44",
+      "validation_macro_f1": 0.7893961179007909
+    },
+    {
+      "depth": 10,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L10_seed44",
+      "validation_macro_f1": 0.7778491529857061
+    },
+    {
+      "depth": 11,
+      "seed": 44,
+      "path": "presentation/khs_depth_multiseed/models/khs_depth_L11_seed44",
+      "validation_macro_f1": 0.7895923437020615
+    },
+    {
+      "depth": 12,
+      "seed": 44,
+      "path": "runs/multiseed/khs_init_pretrained_L12_seed44",
+      "validation_macro_f1": 0.793403964456596
+    }
+  ]
+}
